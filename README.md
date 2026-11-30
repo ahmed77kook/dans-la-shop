@@ -15,6 +15,11 @@ Next.js shop with a Postgres database, cash on delivery, card payment through Pa
    - `PAYMOB_*`: from the client's Paymob account (leave empty to run on cash on delivery only; card orders then show an error and ask for cash on delivery).
 6. Deploy.
 
+## New order emails
+
+Every new order (cash on delivery right away, card once Paymob confirms the payment) is emailed through Resend.
+Set `RESEND_API_KEY` (from resend.com) and `ORDER_EMAIL` (where to send it; on Resend's free plan it must be the email the Resend account was made with). Several addresses can be separated by commas.
+
 ## Day to day
 
 - `/admin` > Products: add, edit, hide or delete bags, upload photos, set stock.
@@ -28,6 +33,6 @@ In the Paymob dashboard create a card payment method, copy its integration id, t
 ## Known limits
 
 - Paymob code was written from Paymob's public docs and has not been run against a live account.
-- No customer accounts, order emails or discount codes yet.
+- No customer accounts, customer emails or discount codes yet.
 - Product photos must be under 4 MB (Vercel's upload limit).
 - Cancelling an order in the admin does not put the stock back; adjust it in Products.

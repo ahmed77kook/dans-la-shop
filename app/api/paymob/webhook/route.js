@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db';
 import { verifyHmac } from '@/lib/paymob';
+import { notifyOrder } from '@/lib/notify';
 
 // Paymob calls this when a card payment finishes. Set it as the transaction processed callback too,
 // if your Paymob dashboard asks for one: https://YOUR-DOMAIN/api/paymob/webhook
@@ -16,9 +17,10 @@ export async function POST(req) {
   if (!ref || !Number.isInteger(id)) return new Response('ok');
 
   if (obj.success === true && obj.pending !== true) {
-    const [paid] = await sql`update orders set payment_status = 'paid' where id = ${id} and payment_status <> 'paid' returning items`;
+    const [paid] = await sql`update orders set payment_status = 'paid' where id = ${id} and payment_status <> 'paid' returning *`;
     if (paid) {
       for (const i of paid.items) await sql`update products set stock = greatest(stock - ${i.qty}, 0) where id = ${i.id}`;
+      await notifyOrder(paid);
     }
   } else if (obj.success === false) {
     await sql`update orders set payment_status = 'failed' where id = ${id} and payment_status = 'pending'`;

@@ -3,6 +3,7 @@ import { sql } from '@/lib/db';
 import { shippingFor } from '@/lib/config';
 import { createCheckout } from '@/lib/paymob';
 import { cleanPhone, phoneOk } from '@/lib/phone';
+import { notifyOrder } from '@/lib/notify';
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -71,7 +72,10 @@ export async function POST(req) {
       values (${name}, ${phone}, ${address}, ${city}, ${notes}, ${JSON.stringify(items)}::jsonb, ${subtotal}, ${shipping}, ${total}, ${method})
       returning id`;
 
-    if (method === 'cod') return NextResponse.json({ id: order.id });
+    if (method === 'cod') {
+      await notifyOrder({ id: order.id, name, phone, address, city, notes, items, shipping, total, payment_method: 'cod' });
+      return NextResponse.json({ id: order.id });
+    }
 
     // Card: stock is taken when Paymob confirms the payment (see the webhook).
     try {
