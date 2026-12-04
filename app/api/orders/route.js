@@ -4,6 +4,7 @@ import { shippingFor } from '@/lib/config';
 import { createCheckout } from '@/lib/paymob';
 import { cleanPhone, phoneOk } from '@/lib/phone';
 import { notifyOrder } from '@/lib/notify';
+import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -23,6 +24,10 @@ async function takeStock(items) {
 }
 
 export async function POST(req) {
+  // Throttle order spam / inventory-drain: max 8 orders per IP per minute.
+  const rl = rateLimit('order:' + clientIp(req), { limit: 8, windowMs: 60_000 });
+  if (!rl.ok) return fail('Too many requests. Please slow down and try again in a moment.', 429);
+
   let b;
   try { b = await req.json(); } catch { return fail('Bad request'); }
   if (!b || typeof b !== 'object') return fail('Bad request');
