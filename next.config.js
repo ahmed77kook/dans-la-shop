@@ -7,17 +7,24 @@
 // 'unsafe-inline' is kept for styles because the design relies on it. Scripts are
 // limited to our own origin. Card payments send the browser to Paymob as a normal
 // top-level navigation, which CSP does not block, so Paymob is not listed here.
+const isDev = process.env.NODE_ENV !== 'production';
+
+// Next.js injects inline hydration scripts, so script-src needs 'unsafe-inline'.
+// In dev it also needs 'unsafe-eval' and websocket connections for hot-reload.
+// (For a stricter, nonce-based CSP later, we'd move this into middleware.)
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self'",
+  isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
-  "connect-src 'self'",
+  isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
   "upgrade-insecure-requests",
 ].join('; ');
 
